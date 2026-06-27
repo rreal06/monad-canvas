@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MonadCanvas</title>
+<style>
+  :root {
+    --cell-size: 22px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f1115;
+    color: #e7e7ea;
+    margin: 0;
+    padding: 24px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .sub {
+    color: #9a9aa5;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  #status {
+    font-size: 13px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #1c1f26;
+    display: inline-block;
+  }
+  #status.connected { color: #6ee7b7; }
+  #status.error { color: #fca5a5; }
+  .layout {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .panel {
+    background: #1c1f26;
+    border-radius: 12px;
+    padding: 16px;
+    width: 280px;
+  }
+  .panel h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #c5c5cc;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: #9a9aa5;
+    margin: 10px 0 4px;
+  }
+  select, input, button {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #2c2f38;
+    background: #14161c;
+    color: #e7e7ea;
+    font-size: 13px;
+  }
+  button {
+    background: #4f46e5;
+    border: none;
+    cursor: pointer;
+    margin-top: 14px;
+    font-weight: 600;
+  }
+  button:hover { background: #4338ca; }
+  button:disabled { background: #3a3a45; cursor: not-allowed; }
+  .colors {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .swatch {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .swatch.selected { border-color: #fff; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(30, var(--cell-size));
+    grid-template-rows: repeat(30, var(--cell-size));
+    gap: 1px;
+    background: #2c2f38;
+    width: max-content;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .cell {
+    background: #14161c;
+    cursor: crosshair;
+  }
+  .cell:hover { background: #20242d; outline: 1px solid #4f46e5; }
+  .item {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #0f1115;
+    font-weight: 700;
+    overflow: hidden;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.25);
+  }
+  .item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  #previewWrap {
+    display: none;
+    margin-top: 10px;
+  }
+  #previewWrap.visible { display: block; }
+  #previewBox {
+    background: #14161c;
+    border: 1px dashed #2c2f38;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #7d7d88;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  #previewBox img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #canvasWrap {
+    position: relative;
+  }
+  #itemsLayer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .hint {
+    font-size: 12px;
+    color: #7d7d88;
+    margin-top: 10px;
+  }
+  .roundBox {
+    background: #14161c;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .roundBox .big {
+    font-size: 22px;
+    font-weight: 700;
+    color: #6ee7b7;
+    margin-top: 2px;
+  }
+  .roundBox .big.ended { color: #fca5a5; }
+  #ownerPanel {
+    border-top: 1px solid #2c2f38;
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  #ownerPanel .badge {
+    display: inline-block;
+    font-size: 11px;
+    color: #6ee7b7;
+    background: rgba(110,231,183,0.12);
+    border-radius: 6px;
+    padding: 2px 6px;
+    margin-bottom: 8px;
+  }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .galleryItem {
+    background: #14161c;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #2c2f38;
+  }
+  .galleryItem img {
+    width: 100%;
+    display: block;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .galleryItem .label {
+    font-size: 11px;
+    color: #9a9aa5;
+    padding: 4px 6px;
+  }
+</style>
+</head>
+<body>
+  <h1>MonadCanvas</h1>
+  <div class="sub">30×30 ortak çizim tahtası — Monad testnet üzerinde</div>
+  <div id="status">Cüzdan bağlı değil</div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3>Öğe ekle</h3>
+      <label>Tür</label>
+      <select id="itemType">
+        <option value="0">ColorBlock (1×1)</option>
+        <option value="1">EmojiBlock (2×2)</option>
+        <option value="2">TextNote (2×3)</option>
+        <option value="3">StickerBlock (3×3)</option>
+        <option value="4">GifBlock (3×3)</option>
+      </select>
+
+      <label id="contentLabel">İçerik (ColorBlock için gerekmez)</label>
+      <input id="content" placeholder="emoji veya kısa metin" />
+
+      <div id="previewWrap">
+        <div id="previewBox">Önizleme</div>
+      </div>
+
+      <label>Renk</label>
+      <div class="colors" id="colors"></div>
+
+      <div class="hint" id="feeHint">Ücret: —</div>
+      <button id="connectBtn">Cüzdanı bağla</button>
+      <button id="placeBtn" disabled>Tahtaya tıkla ve yerleştir</button>
+      <div class="hint">Bağlandıktan sonra grid üzerinde bir hücreye tıkla — o hücre öğenin sol üst köşesi olur.</div>
+    </div>
+
+    <div class="panel" id="roundPanel">
+      <h3>Round & NFT</h3>
+      <div class="roundBox">
+        <div>Şu anki round: <span id="roundNum">—</span></div>
+        <div>Kalan süre</div>
+        <div class="big" id="roundCountdown">—</div>
+      </div>
+      <button id="finalizeBtn" disabled>Round'u bitir ve NFT bas</button>
+      <div class="hint">Süre bittiğinde herkes "Round'u bitir" butonuna basabilir. NFT her zaman sabit koleksiyon adresine basılır.</div>
+
+      <div id="ownerPanel" style="display:none;">
+        <span class="badge">Sahip ayarları (sadece sen görüyorsun)</span>
+        <label>Round süresi (saniye)</label>
+        <input id="durationInput" placeholder="örn. 86400" />
+        <button id="saveDurationBtn">Süreyi kaydet</button>
+        <label>NFT alıcı adresi</label>
+        <input id="recipientInput" placeholder="0x..." />
+        <button id="saveRecipientBtn">Adresi kaydet</button>
+
+        <label>Yerleştirme ücreti (MON)</label>
+        <input id="feeInput" placeholder="örn. 0.01 (0 = ücretsiz)" />
+        <button id="saveFeeBtn">Ücreti kaydet</button>
+        <label>Ücretin gideceği adres</label>
+        <input id="feeRecipientInput" placeholder="0x..." />
+        <button id="saveFeeRecipientBtn">Ücret adresini kaydet</button>
+      </div>
+
+      <h3 style="margin-top:18px;">Geçmiş NFT'ler</h3>
+      <div class="gallery" id="gallery"></div>
+    </div>
+
+    <div id="canvasWrap">
+      <div id="grid"></div>
+      <div id="itemsLayer"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script>
+    const CONTRACT_ADDRESS = "0x1dF33Dd3AB802A3d72D028Bf1a8565A988cF3107";
+    const CHAIN_ID_DEC = 10143;
+    const CHAIN_ID_HEX = "0x" + CHAIN_ID_DEC.toString(16);
+    const RPC_URL = "https://testnet-rpc.monad.xyz";
+
+    const ABI = [
+      "function placeItem(uint8 x, uint8 y, uint8 itemType, string content, uint8 colorId) external payable",
+      "function getItemCount() external view returns (uint256)",
+      "function getItemsBatch(uint256 start, uint256 count) external view returns (tuple(uint256 itemId, uint8 x, uint8 y, uint8 width, uint8 height, uint8 itemType, string content, uint8 colorId, address creator, uint256 createdAt, uint256 roundId)[])",
+      "event ItemPlaced(uint256 indexed itemId, uint8 x, uint8 y, uint8 width, uint8 height, uint8 itemType, string content, uint8 colorId, address indexed creator, uint256 createdAt, uint256 roundId)",
+      "function owner() external view returns (address)",
+      "function currentRoundId() external view returns (uint256)",
+      "function roundDuration() external view returns (uint256)",
+      "function nftRecipient() external view returns (address)",
+      "function getRoundTimeLeft() external view returns (uint256)",
+      "function finalizeRound() external",
+      "function setRoundDuration(uint256 newDuration) external",
+      "function setNftRecipient(address newRecipient) external",
+      "function tokenURI(uint256 tokenId) external view returns (string)",
+      "function placementFee() external view returns (uint256)",
+      "function feeRecipient() external view returns (address)",
+      "function setPlacementFee(uint256 newFee) external",
+      "function setFeeRecipient(address newRecipient) external",
+      "event RoundFinalized(uint256 indexed roundId, address indexed nftRecipient, uint256 itemCount, uint256 finalizedAt)"
+    ];
+
+    const PALETTE = [
+      "#ef4444","#f97316","#f59e0b","#eab308",
+      "#84cc16","#22c55e","#10b981","#14b8a6",
+      "#06b6d4","#3b82f6","#6366f1","#8b5cf6",
+      "#a855f7","#d946ef","#ec4899","#f43f5e"
+    ];
+
+    const DIMENSIONS = { 0: [1,1], 1: [2,2], 2: [2,3], 3: [3,3], 4: [3,3] };
+    const LINK_TYPES = new Set([3, 4]); // StickerBlock, GifBlock — content is a URL
+    const CELL = 22; // matches --cell-size in px
+    const GAP = 1;
+
+    let provider, signer, contract, readContract;
+    let selectedColor = 0;
+
+    const statusEl = document.getElementById("status");
+    const connectBtn = document.getElementById("connectBtn");
+    const placeBtn = document.getElementById("placeBtn");
+    const grid = document.getElementById("grid");
+    const itemsLayer = document.getElementById("itemsLayer");
+    const itemTypeSel = document.getElementById("itemType");
+    const contentInput = document.getElementById("content");
+    const colorsDiv = document.getElementById("colors");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewBox = document.getElementById("previewBox");
+    const contentLabel = document.getElementById("contentLabel");
+    const roundNumEl = document.getElementById("roundNum");
+    const roundCountdownEl = document.getElementById("roundCountdown");
+    const finalizeBtn = document.getElementById("finalizeBtn");
+    const ownerPanel = document.getElementById("ownerPanel");
+    const durationInput = document.getElementById("durationInput");
+    const recipientInput = document.getElementById("recipientInput");
+    const saveDurationBtn = document.getElementById("saveDurationBtn");
+    const saveRecipientBtn = document.getElementById("saveRecipientBtn");
+    const galleryEl = document.getElementById("gallery");
+    const feeHintEl = document.getElementById("feeHint");
+    const feeInput = document.getElementById("feeInput");
+    const feeRecipientInput = document.getElementById("feeRecipientInput");
+    const saveFeeBtn = document.getElementById("saveFeeBtn");
+    const saveFeeRecipientBtn = document.getElementById("saveFeeRecipientBtn");
+
+    let roundTimeLeft = 0;
+    let countdownTimer = null;
+    let myAddress = null;
+    let currentPlacementFee = 0n; // wei, as BigInt
+
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || "";
+    }
+
+    function boxSize(itemType) {
+      const [w, h] = DIMENSIONS[itemType];
+      return {
+        w: w * CELL + (w - 1) * GAP,
+        h: h * CELL + (h - 1) * GAP,
+      };
+    }
+
+    function updateContentUI() {
+      const itemType = Number(itemTypeSel.value);
+      const isLink = LINK_TYPES.has(itemType);
+
+      if (itemType === 0) {
+        contentLabel.textContent = "İçerik (ColorBlock için gerekmez)";
+        contentInput.placeholder = "gerekmez";
+      } else if (itemType === 2) {
+        contentLabel.textContent = "İçerik (kısa metin, en fazla 32 karakter)";
+        contentInput.placeholder = "kısa metin";
+      } else if (isLink) {
+        contentLabel.textContent = itemType === 3
+          ? "Sticker görsel linki (URL)"
+          : "GIF linki (URL)";
+        contentInput.placeholder = "https://...";
+      } else {
+        contentLabel.textContent = "İçerik (emoji)";
+        contentInput.placeholder = "emoji";
+      }
+
+      if (isLink) {
+        previewWrap.classList.add("visible");
+        const { w, h } = boxSize(itemType);
+        previewBox.style.width = w + "px";
+        previewBox.style.height = h + "px";
+        updatePreviewImage();
+      } else {
+        previewWrap.classList.remove("visible");
+      }
+    }
+
+    function updatePreviewImage() {
+      const url = contentInput.value.trim();
+      previewBox.innerHTML = "";
+      if (!url) {
+        previewBox.textContent = "Önizleme — kapsayacağı alan bu kadar";
+        return;
+      }
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "önizleme";
+      img.onerror = () => {
+        previewBox.innerHTML = "";
+        previewBox.textContent = "Görsel yüklenemedi";
+      };
+      previewBox.appendChild(img);
+    }
+
+    itemTypeSel.addEventListener("change", () => {
+      // Item dimensions differ per type — a previously selected cell may no
+      // longer fit (e.g. switching from a 2x2 EmojiBlock to a 3x3 GifBlock),
+      // which would silently revert on-chain. Force re-selecting the cell.
+      pendingXY = null;
+      updateContentUI();
+      setStatus("Tür değişti — grid üzerinde yeniden bir hücre seç.", "");
+    });
+    contentInput.addEventListener("input", () => {
+      if (LINK_TYPES.has(Number(itemTypeSel.value))) {
+        updatePreviewImage();
+      }
+    });
+    updateContentUI();
+
+    // Build color swatches
+    PALETTE.forEach((hex, i) => {
+      const sw = document.createElement("div");
+      sw.className = "swatch" + (i === 0 ? " selected" : "");
+      sw.style.background = hex;
+      sw.addEventListener("click", () => {
+        selectedColor = i;
+        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("selected"));
+        sw.classList.add("selected");
+      });
+      colorsDiv.appendChild(sw);
+    });
+
+    // Build 30x30 grid cells
+    let pendingXY = null;
+    for (let y = 0; y < 30; y++) {
+      for (let x = 0; x < 30; x++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.x = x;
+        cell.dataset.y = y;
+        cell.addEventListener("click", () => {
+          pendingXY = { x, y };
+          setStatus(`Seçilen hücre: (${x}, ${y}) — "Tahtaya tıkla ve yerleştir" butonuna bas`, "connected");
+        });
+        grid.appendChild(cell);
+      }
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        setStatus("MetaMask bulunamadı. Lütfen kurun.", "error");
+        return;
+      }
+      try {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+        await ensureNetwork();
+        signer = await provider.getSigner();
+        contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+        readContract = contract;
+        const addr = await signer.getAddress();
+        myAddress = addr;
+        setStatus(`Bağlandı: ${addr.slice(0,6)}…${addr.slice(-4)}`, "connected");
+        connectBtn.textContent = "Bağlandı";
+        connectBtn.disabled = true;
+        placeBtn.disabled = false;
+        await loadItems();
+        listenForNewItems();
+        await refreshRoundInfo();
+        await refreshFeeInfo();
+        await checkOwnerPanel();
+        await loadGallery();
+        listenForRoundFinalized();
+      } catch (err) {
+        console.error(err);
+        setStatus("Bağlantı hatası: " + (err.message || err), "error");
+      }
+    }
+
+    async function ensureNetwork() {
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: CHAIN_ID_HEX }],
+        });
+      } catch (switchErr) {
+        if (switchErr.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: CHAIN_ID_HEX,
+              chainName: "Monad Testnet",
+              nativeCurrency: { name: "MON", symbol: "MON", decimals: 18 },
+              rpcUrls: [RPC_URL],
+              blockExplorerUrls: ["https://testnet.monadexplorer.com"],
+            }],
+          });
+        } else {
+          throw switchErr;
+        }
+      }
+    }
+
+    function renderItem(raw) {
+      // ethers v6 returns Solidity integer types (even uint8) as BigInt —
+      // normalize everything to JS Number before doing arithmetic on it.
+      const it = {
+        itemId: raw.itemId,
+        x: Number(raw.x),
+        y: Number(raw.y),
+        width: Number(raw.width),
+        height: Number(raw.height),
+        itemType: Number(raw.itemType),
+        content: raw.content,
+        colorId: Number(raw.colorId),
+        creator: raw.creator,
+        createdAt: raw.createdAt,
+      };
+
+      const div = document.createElement("div");
+      div.className = "item";
+      const gap = 1;
+      const boxW = it.width * CELL + (it.width - 1) * gap;
+      const boxH = it.height * CELL + (it.height - 1) * gap;
+      div.style.left = (it.x * (CELL + gap)) + "px";
+      div.style.top = (it.y * (CELL + gap)) + "px";
+      div.style.width = boxW + "px";
+      div.style.height = boxH + "px";
+      div.title = `#${it.itemId} by ${it.creator}`;
+      const typeNum = it.itemType;
+
+      if (typeNum === 0) {
+        // ColorBlock: solid color fill, no text
+        div.style.background = PALETTE[it.colorId % 16];
+        div.style.border = "1px solid rgba(0,0,0,0.25)";
+        div.textContent = "";
+      } else if (typeNum === 1) {
+        // EmojiBlock: transparent, glyph fills the cell
+        div.style.background = "transparent";
+        div.style.border = "none";
+        div.style.lineHeight = boxH + "px";
+        div.style.fontSize = Math.floor(Math.min(boxW, boxH) * 0.85) + "px";
+        div.textContent = it.content && it.content.length > 0 ? it.content : "?";
+      } else if (typeNum === 3 || typeNum === 4) {
+        // StickerBlock / GifBlock: content is an image/GIF URL — fill the box with it
+        div.style.background = "transparent";
+        div.style.border = "none";
+        const img = document.createElement("img");
+        img.src = it.content;
+        img.alt = typeNum === 4 ? "gif" : "sticker";
+        img.onerror = () => {
+          div.innerHTML = "";
+          div.style.background = "#2c2f38";
+          div.style.fontSize = "10px";
+          div.style.color = "#9a9aa5";
+          div.textContent = "⚠";
+        };
+        div.appendChild(img);
+      } else {
+        // TextNote: transparent, colored text fills the cell, wraps if needed
+        div.style.background = "transparent";
+        div.style.border = "none";
+        div.style.color = PALETTE[it.colorId % 16];
+        div.style.whiteSpace = "normal";
+        div.style.textAlign = "center";
+        div.style.lineHeight = "1.1";
+        div.style.padding = "2px";
+        const len = (it.content || "").length;
+        const sizeByWidth = Math.floor(boxW / Math.max(1, Math.min(len, 8)) * 1.6);
+        div.style.fontSize = Math.max(9, Math.min(sizeByWidth, Math.floor(boxH * 0.35))) + "px";
+        div.textContent = it.content && it.content.length > 0 ? it.content : "?";
+      }
+
+      itemsLayer.appendChild(div);
+    }
+
+    async function loadItems() {
+      itemsLayer.innerHTML = "";
+      const count = await readContract.getItemCount();
+      const total = Number(count);
+      const batchSize = 200;
+      for (let start = 0; start < total; start += batchSize) {
+        const batch = await readContract.getItemsBatch(start, batchSize);
+        batch.forEach(renderItem);
+      }
+    }
+
+    function listenForNewItems() {
+      contract.on("ItemPlaced", (itemId, x, y, width, height, itemType, content, colorId, creator, createdAt) => {
+        renderItem({ itemId, x, y, width, height, itemType, content, colorId, creator, createdAt });
+      });
+    }
+
+    async function placeSelectedItem() {
+      if (!pendingXY) {
+        setStatus("Önce grid üzerinde bir hücre seç.", "error");
+        return;
+      }
+      const itemType = Number(itemTypeSel.value);
+      const [w, h] = DIMENSIONS[itemType];
+      const { x, y } = pendingXY;
+      if (x + w > 30 || y + h > 30) {
+        setStatus(`Bu öğe (${w}×${h}) bu pozisyonda tahtaya sığmıyor.`, "error");
+        return;
+      }
+      const content = contentInput.value.trim() || "";
+      if (itemType === 2 && content.length === 0) {
+        setStatus("TextNote için içerik gerekli.", "error");
+        return;
+      }
+      if (LINK_TYPES.has(itemType)) {
+        if (content.length === 0) {
+          setStatus("Sticker/GIF için bir link gerekli.", "error");
+          return;
+        }
+        if (content.length > 200) {
+          setStatus("Link en fazla 200 karakter olabilir.", "error");
+          return;
+        }
+        if (!/^https?:\/\//i.test(content)) {
+          setStatus("Link http:// veya https:// ile başlamalı.", "error");
+          return;
+        }
+      }
+      try {
+        placeBtn.disabled = true;
+        setStatus("İşlem gönderiliyor…", "connected");
+        const tx = await contract.placeItem(x, y, itemType, content, selectedColor, {
+          value: currentPlacementFee,
+        });
+        await tx.wait();
+        setStatus("Yerleştirildi!", "connected");
+        pendingXY = null;
+      } catch (err) {
+        console.error(err);
+        const reason =
+          err.reason ||
+          err.shortMessage ||
+          err.info?.error?.message ||
+          err.data?.message ||
+          err.message ||
+          String(err);
+        const hint = /no data present|require\(false\)/i.test(reason)
+          ? " (RPC, asıl revert sebebini göstermiyor — boyut/sınır veya içerik kuralı ihlal edilmiş olabilir; tarayıcı konsoluna bak)"
+          : "";
+        setStatus("Hata: " + reason + hint, "error");
+      } finally {
+        placeBtn.disabled = false;
+      }
+    }
+
+    function formatSeconds(total) {
+      total = Math.max(0, Math.floor(total));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return `${h}s ${m}d ${s}sn`;
+    }
+
+    function tickCountdown() {
+      if (roundTimeLeft <= 0) {
+        roundCountdownEl.textContent = "Süre bitti";
+        roundCountdownEl.classList.add("ended");
+        finalizeBtn.disabled = false;
+        return;
+      }
+      roundCountdownEl.classList.remove("ended");
+      roundCountdownEl.textContent = formatSeconds(roundTimeLeft);
+      finalizeBtn.disabled = true;
+      roundTimeLeft -= 1;
+    }
+
+    function startCountdownTicker() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      tickCountdown();
+      countdownTimer = setInterval(tickCountdown, 1000);
+    }
+
+    async function refreshRoundInfo() {
+      try {
+        const [roundId, left] = await Promise.all([
+          readContract.currentRoundId(),
+          readContract.getRoundTimeLeft(),
+        ]);
+        roundNumEl.textContent = roundId.toString();
+        roundTimeLeft = Number(left);
+        startCountdownTicker();
+      } catch (err) {
+        console.error("refreshRoundInfo error:", err);
+      }
+    }
+
+    async function checkOwnerPanel() {
+      try {
+        const ownerAddr = await readContract.owner();
+        const isOwner = myAddress && ownerAddr.toLowerCase() === myAddress.toLowerCase();
+        ownerPanel.style.display = isOwner ? "block" : "none";
+        if (isOwner) {
+          const [dur, recipient, fee, feeRecipientAddr] = await Promise.all([
+            readContract.roundDuration(),
+            readContract.nftRecipient(),
+            readContract.placementFee(),
+            readContract.feeRecipient(),
+          ]);
+          durationInput.value = dur.toString();
+          recipientInput.value = recipient;
+          feeInput.value = ethers.formatEther(fee);
+          feeRecipientInput.value = feeRecipientAddr;
+        }
+      } catch (err) {
+        console.error("checkOwnerPanel error:", err);
+        ownerPanel.style.display = "none";
+      }
+    }
+
+    async function refreshFeeInfo() {
+      try {
+        currentPlacementFee = await readContract.placementFee();
+        if (currentPlacementFee === 0n) {
+          feeHintEl.textContent = "Ücret: ücretsiz";
+        } else {
+          feeHintEl.textContent = `Ücret: ${ethers.formatEther(currentPlacementFee)} MON (cüzdanına gidecek)`;
+        }
+      } catch (err) {
+        console.error("refreshFeeInfo error:", err);
+      }
+    }
+
+    async function loadGallery() {
+      try {
+        galleryEl.innerHTML = "";
+        const currentRound = Number(await readContract.currentRoundId());
+        // Tokens are minted with tokenId === finalized roundId, sequentially
+        // starting at 1, so every roundId below the current one that has a
+        // tokenURI represents a past, already-finalized round.
+        for (let roundId = 1; roundId < currentRound; roundId++) {
+          try {
+            const uri = await readContract.tokenURI(roundId);
+            const json = JSON.parse(
+              decodeURIComponent(escape(atob(uri.split(",")[1])))
+            );
+            const card = document.createElement("div");
+            card.className = "galleryItem";
+            const img = document.createElement("img");
+            img.src = json.image;
+            img.alt = json.name || `Round #${roundId}`;
+            const label = document.createElement("div");
+            label.className = "label";
+            label.textContent = json.name || `Round #${roundId}`;
+            card.appendChild(img);
+            card.appendChild(label);
+            galleryEl.appendChild(card);
+          } catch (innerErr) {
+            // Round was skipped or not yet finalized — ignore and continue.
+          }
+        }
+      } catch (err) {
+        console.error("loadGallery error:", err);
+      }
+    }
+
+    function listenForRoundFinalized() {
+      contract.on("RoundFinalized", async () => {
+        await refreshRoundInfo();
+        await loadGallery();
+        setStatus("Round bitti, NFT basıldı! Yeni round başladı.", "connected");
+      });
+    }
+
+    async function finalizeRound() {
+      try {
+        finalizeBtn.disabled = true;
+        setStatus("Round bitiriliyor ve NFT basılıyor…", "connected");
+        const tx = await contract.finalizeRound();
+        await tx.wait();
+        setStatus("Round bitti, NFT basıldı!", "connected");
+      } catch (err) {
+        console.error(err);
+        const reason = err.reason || err.shortMessage || err.message || String(err);
+        setStatus("Hata: " + reason, "error");
+        finalizeBtn.disabled = false;
+      }
+    }
+
+    async function saveDuration() {
+      const val = durationInput.value.trim();
+      if (!val || isNaN(Number(val)) || Number(val) <= 0) {
+        setStatus("Geçerli bir süre (saniye) gir.", "error");
+        return;
+      }
+      try {
+        saveDurationBtn.disabled = true;
+        setStatus("Round süresi güncelleniyor…", "connected");
+        const tx = await contract.setRoundDuration(BigInt(val));
+        await tx.wait();
+        setStatus("Round süresi güncellendi.", "connected");
+        await refreshRoundInfo();
+      } catch (err) {
+        console.error(err);
+        const reason = err.reason || err.shortMessage || err.message || String(err);
+        setStatus("Hata: " + reason, "error");
+      } finally {
+        saveDurationBtn.disabled = false;
+      }
+    }
+
+    async function saveRecipient() {
+      const val = recipientInput.value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(val)) {
+        setStatus("Geçerli bir adres gir (0x...).", "error");
+        return;
+      }
+      try {
+        saveRecipientBtn.disabled = true;
+        setStatus("NFT alıcı adresi güncelleniyor…", "connected");
+        const tx = await contract.setNftRecipient(val);
+        await tx.wait();
+        setStatus("NFT alıcı adresi güncellendi.", "connected");
+      } catch (err) {
+        console.error(err);
+        const reason = err.reason || err.shortMessage || err.message || String(err);
+        setStatus("Hata: " + reason, "error");
+      } finally {
+        saveRecipientBtn.disabled = false;
+      }
+    }
+
+    async function saveFee() {
+      const val = feeInput.value.trim();
+      if (val === "" || isNaN(Number(val)) || Number(val) < 0) {
+        setStatus("Geçerli bir ücret gir (MON, 0 = ücretsiz).", "error");
+        return;
+      }
+      try {
+        saveFeeBtn.disabled = true;
+        setStatus("Yerleştirme ücreti güncelleniyor…", "connected");
+        const feeWei = ethers.parseEther(val);
+        const tx = await contract.setPlacementFee(feeWei);
+        await tx.wait();
+        setStatus("Yerleştirme ücreti güncellendi.", "connected");
+        await refreshFeeInfo();
+      } catch (err) {
+        console.error(err);
+        const reason = err.reason || err.shortMessage || err.message || String(err);
+        setStatus("Hata: " + reason, "error");
+      } finally {
+        saveFeeBtn.disabled = false;
+      }
+    }
+
+    async function saveFeeRecipient() {
+      const val = feeRecipientInput.value.trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(val)) {
+        setStatus("Geçerli bir adres gir (0x...).", "error");
+        return;
+      }
+      try {
+        saveFeeRecipientBtn.disabled = true;
+        setStatus("Ücret adresi güncelleniyor…", "connected");
+        const tx = await contract.setFeeRecipient(val);
+        await tx.wait();
+        setStatus("Ücret adresi güncellendi.", "connected");
+      } catch (err) {
+        console.error(err);
+        const reason = err.reason || err.shortMessage || err.message || String(err);
+        setStatus("Hata: " + reason, "error");
+      } finally {
+        saveFeeRecipientBtn.disabled = false;
+      }
+    }
+
+    connectBtn.addEventListener("click", connectWallet);
+    placeBtn.addEventListener("click", placeSelectedItem);
+    finalizeBtn.addEventListener("click", finalizeRound);
+    saveDurationBtn.addEventListener("click", saveDuration);
+    saveRecipientBtn.addEventListener("click", saveRecipient);
+    saveFeeBtn.addEventListener("click", saveFee);
+    saveFeeRecipientBtn.addEventListener("click", saveFeeRecipient);
+  </script>
+</body>
+</html>

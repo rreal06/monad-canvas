@@ -1,0 +1,20 @@
+{
+  "name": "monad-canvas",
+  "version": "1.0.0",
+  "description": "30x30 multi-cell collaborative canvas on Monad",
+  "scripts": {
+    "compile": "hardhat compile --config hardhat.config.cjs",
+    "test": "hardhat test --config hardhat.config.cjs",
+    "node": "hardhat node --config hardhat.config.cjs",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost --config hardhat.config.cjs",
+    "deploy:monad": "hardhat run scripts/deploy.js --network monadTestnet --config hardhat.config.cjs"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.2"
+  },
+  "devDependencies": {
+    "hardhat": "^2.22.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.5"
+  }
+}

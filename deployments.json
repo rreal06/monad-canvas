@@ -1,0 +1,11 @@
+{
+  "monadTestnet": {
+    "chainId": 10143,
+    "MonadCanvas": "0x1dF33Dd3AB802A3d72D028Bf1a8565A988cF3107",
+    "owner": "0xF9A09B2e1A5E559b156cCED79ebDd9677D416738",
+    "nftRecipient": "0xF9A09B2e1A5E559b156cCED79ebDd9677D416738",
+    "roundDurationSeconds": 86400,
+    "placementFeeWei": "0",
+    "feeRecipient": "0xF9A09B2e1A5E559b156cCED79ebDd9677D416738"
+  }
+}
